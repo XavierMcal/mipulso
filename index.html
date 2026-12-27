@@ -109,6 +109,9 @@ function leerRango(desde,hasta){return new Promise(ok=>{const out=[];
     const c=e.target.result;if(c){out.push([c.key,c.value]);c.continue()}else ok(out)}})}
 
 /* ---------- Pulsera por Bluetooth (Web Bluetooth / Bluefy) ---------- */
+// Bluefy necesita los UUID en forma larga, no 0x180D
+const UUID={hr:"0000180d-0000-1000-8000-00805f9b34fb", hrm:"00002a37-0000-1000-8000-00805f9b34fb",
+            bat:"0000180f-0000-1000-8000-00805f9b34fb", batn:"00002a19-0000-1000-8000-00805f9b34fb"};
 let dispositivo=null, carHR=null, ultima=0, pendientes=[];
 const HRV_RR=[];   // intervalos RR recientes, si la pulsera los manda
 
@@ -130,9 +133,9 @@ function alLlegar(e){
 async function conectar(){
   if(!navigator.bluetooth){estado("Este navegador no tiene Bluetooth. Abre esta página en Bluefy.",true);return}
   try{
-    estado("Elige «WHOOP» en la lista…");
+    estado("Elige «WHOOP …» en la lista…");
     dispositivo=await navigator.bluetooth.requestDevice({
-      filters:[{namePrefix:"WHOOP"}], optionalServices:[0x180D,0x180F]});
+      acceptAllDevices:true, optionalServices:[UUID.hr,UUID.bat]});
     dispositivo.addEventListener('gattserverdisconnected',reconectar);
   }catch(err){
     if((err.name||"")==="NotFoundError")estado("No elegiste ninguna pulsera.");
@@ -152,16 +155,16 @@ async function enlazar(){
       await new Promise(r=>setTimeout(r,1500));
     }
   }
-  try{const b=await(await srv.getPrimaryService(0x180F)).getCharacteristic(0x2A19);
+  try{const b=await(await srv.getPrimaryService(UUID.bat)).getCharacteristic(UUID.batn);
       $('bateria').textContent="Batería "+(await b.readValue()).getUint8(0)+"%"}catch{}
   let hs;
-  try{hs=await srv.getPrimaryService(0x180D);}
+  try{hs=await srv.getPrimaryService(UUID.hr);}
   catch{
     estado("La pulsera conecta pero NO está transmitiendo el pulso. Pruébala puesta en la muñeca y recién cargada, o actívalo en la app WHOOP.",true);
     $('btn').textContent="Reintentar"; $('btn').onclick=()=>enlazar(); return;
   }
   try{
-    carHR=await hs.getCharacteristic(0x2A37);
+    carHR=await hs.getCharacteristic(UUID.hrm);
     await carHR.startNotifications();
     carHR.addEventListener('characteristicvaluechanged',alLlegar);
   }catch(err){estado("Conectó, pero no pudo leer el pulso: "+desc(err),true);
