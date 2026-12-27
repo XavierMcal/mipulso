@@ -38,7 +38,18 @@ th:first-child,td:first-child{text-align:left}
 .ley{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--tinta2)}
 .ley span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
 .aviso{background:color-mix(in srgb,var(--aviso) 14%,var(--sup));border-color:var(--aviso)}
-</style></head><body><main>
+</style></head><body>
+<script>
+/* Muestra en pantalla cualquier error de JavaScript, para diagnóstico en Bluefy */
+window.addEventListener('error',function(ev){
+  var b=document.getElementById('diag');
+  if(!b){b=document.createElement('div');b.id='diag';
+    b.style.cssText='background:#dc3c3d;color:#fff;padding:10px;margin:10px;border-radius:8px;font:12px/1.4 monospace;white-space:pre-wrap';
+    (document.body||document.documentElement).insertBefore(b,document.body?document.body.firstChild:null);}
+  b.textContent='ERROR JS: '+(ev.message||ev.error||'?')+'\n'+(ev.filename||'')+' línea '+ev.lineno+':'+ev.colno;
+});
+</script>
+<main>
 <h1>Mi Pulso <span class="sec" id="ver"></span></h1>
 
 <div class="tarj" id="tConexion">
@@ -47,7 +58,7 @@ th:first-child,td:first-child{text-align:left}
       <div id="zona" class="sec">&nbsp;</div></div>
     <div class="sec" id="bateria" style="text-align:right"></div>
   </div>
-  <button id="btn" style="width:100%;margin-top:12px" onclick="window.conectar&&conectar()">Conectar pulsera</button>
+  <button id="btn" style="width:100%;margin-top:12px" onclick="window.conectar&&window.conectar()">Conectar pulsera</button>
   <div id="estado">Toca «Conectar pulsera». La app WHOOP debe estar cerrada.</div>
 </div>
 
@@ -85,11 +96,15 @@ th:first-child,td:first-child{text-align:left}
 <p class="sec" style="text-align:center">Tus datos se guardan solo en este iPhone. · <span id="avisoble"></span></p>
 </main>
 <script>
-"use strict";
-const VERSION="v3";
-window.conectar=conectar;   // por si el enganche normal del botón falla
+function _err(e){var d=document.createElement('div');
+  d.style.cssText='background:#8b0000;color:#fff;padding:12px;margin:10px;border-radius:8px;font:12px/1.5 monospace;white-space:pre-wrap;word-break:break-word';
+  d.textContent='FALLA REAL: '+((e&&e.name?e.name+': ':'')+((e&&e.message)||e))+'\n'+((e&&e.stack)||'');
+  (document.body||document.documentElement).insertBefore(d,document.body?document.body.firstChild:null);}
+try{
+const VERSION="v5";
 const $=id=>document.getElementById(id);
 $('ver').textContent=VERSION;
+window.conectar=function(){return conectar.apply(null,arguments)};
 
 /* ---------- Zonas de pulso ---------- */
 const Z=[[.5,"Z1 Suave","#8ab4e8"],[.6,"Z2 Ligero","#5a9be0"],[.7,"Z3 Aeróbico","#257de0"],
@@ -311,4 +326,14 @@ $('avisoble').textContent=navigator.bluetooth?"Bluetooth disponible ✓":"Ábrel
 abrirDB().then(()=>{verSerie();verResumen();
   setInterval(()=>{if(Date.now()/1000-ultima>12&&carHR)$('bpm').textContent="--";},2000);
   setInterval(verSerie,5000); setInterval(verResumen,60000);});
-</script></body></html>
+}catch(e){_err(e)}
+</script>
+<script>
+(function(){var el=document.getElementById('ver');
+  if(el&&!el.textContent){el.textContent="(no corrió)";
+    var d=document.createElement('div');
+    d.style.cssText='background:#8b0000;color:#fff;padding:12px;margin:10px;border-radius:8px;font:12px monospace';
+    d.textContent='El código principal NO se ejecutó: Bluefy no pudo leerlo (error de sintaxis).';
+    document.body.insertBefore(d,document.body.firstChild);}})();
+</script>
+</body></html>
