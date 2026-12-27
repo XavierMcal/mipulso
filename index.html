@@ -93,20 +93,21 @@ $('ver').textContent=VERSION;
 /* ---------- Zonas de pulso ---------- */
 const Z=[[.5,"Z1 Suave","#8ab4e8"],[.6,"Z2 Ligero","#5a9be0"],[.7,"Z3 Aeróbico","#257de0"],
          [.8,"Z4 Intenso","#c77d00"],[.9,"Z5 Máximo","#dc3c3d"]];
-let edad=+localStorage.edad||30, maxHR=220-edad;
+function lsGet(k){try{return localStorage.getItem(k)}catch{return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch{}}
+let edad=+lsGet("edad")||30, maxHR=220-edad;
 function zonaDe(bpm){let i=0;for(let k=0;k<Z.length;k++)if(bpm>=Z[k][0]*maxHR)i=k;return i}
 function pintaMax(){maxHR=220-edad;$('maxhr').textContent=`Pulso máximo estimado: ${maxHR} lpm (220 − edad). Sirve para las zonas y el esfuerzo.`}
 
 /* ---------- Base de datos en el iPhone (IndexedDB) ---------- */
 let db;
-function abrirDB(){return new Promise((ok,err)=>{const r=indexedDB.open("mipulso",1);
+function abrirDB(){return new Promise(ok=>{try{const r=indexedDB.open("mipulso",1);
   r.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains("p"))d.createObjectStore("p")};
-  r.onsuccess=e=>{db=e.target.result;ok()};r.onerror=()=>err(r.error)})}
-function guardar(t,bpm){const tx=db.transaction("p","readwrite");tx.objectStore("p").put(bpm,t)}
-function leerRango(desde,hasta){return new Promise(ok=>{const out=[];
-  const tx=db.transaction("p","readonly");
-  tx.objectStore("p").openCursor(IDBKeyRange.bound(desde,hasta)).onsuccess=e=>{
-    const c=e.target.result;if(c){out.push([c.key,c.value]);c.continue()}else ok(out)}})}
+  r.onsuccess=e=>{db=e.target.result;ok()};r.onerror=()=>ok()}catch{ok()}})}
+function guardar(t,bpm){if(!db)return;try{db.transaction("p","readwrite").objectStore("p").put(bpm,t)}catch{}}
+function leerRango(desde,hasta){return new Promise(ok=>{if(!db)return ok([]);const out=[];
+  try{db.transaction("p","readonly").objectStore("p").openCursor(IDBKeyRange.bound(desde,hasta)).onsuccess=e=>{
+    const c=e.target.result;if(c){out.push([c.key,c.value]);c.continue()}else ok(out)}}catch{ok([])}})}
 
 /* ---------- Pulsera por Bluetooth (Web Bluetooth / Bluefy) ---------- */
 // Bluefy necesita los UUID en forma larga, no 0x180D
@@ -293,13 +294,14 @@ async function exportar(){
 }
 async function borrar(){
   if(!confirm("¿Borrar TODO el historial guardado en este iPhone? No se puede deshacer."))return;
-  db.transaction("p","readwrite").objectStore("p").clear().onsuccess=()=>{esfLoad=0;verSerie();verResumen()};
+  if(!db)return;
+  try{db.transaction("p","readwrite").objectStore("p").clear().onsuccess=()=>{esfLoad=0;verSerie();verResumen()}}catch{}
 }
 
 /* ---------- Arranque ---------- */
 $('btn').onclick=conectar;
 $('edad').value=edad; pintaMax();
-$('edad').onchange=()=>{edad=Math.max(5,Math.min(100,+$('edad').value||30));localStorage.edad=edad;pintaMax();verSerie();verResumen()};
+$('edad').onchange=()=>{edad=Math.max(5,Math.min(100,+$('edad').value||30));lsSet("edad",edad);pintaMax();verSerie();verResumen()};
 $('rango').onchange=verSerie;
 $('exportar').onclick=exportar; $('borrar').onclick=borrar;
 addEventListener('resize',dibujar);
