@@ -134,27 +134,38 @@ async function conectar(){
     dispositivo=await navigator.bluetooth.requestDevice({
       filters:[{namePrefix:"WHOOP"}], optionalServices:[0x180D,0x180F]});
     dispositivo.addEventListener('gattserverdisconnected',reconectar);
-    await enlazar();
   }catch(err){
     if((err.name||"")==="NotFoundError")estado("No elegiste ninguna pulsera.");
-    else estado("No se conectó: "+(err.message||err),true);
+    else estado("No se pudo abrir la lista: "+desc(err),true);
+    return;
   }
+  await enlazar();
 }
+function desc(err){return (err&&err.name?err.name+": ":"")+(err&&err.message!=null?err.message:err)}
 async function enlazar(){
-  estado("Conectando…");
-  const srv=await dispositivo.gatt.connect();
+  let srv=null;
+  for(let i=1;i<=5;i++){
+    try{estado("Conectando con la pulsera… (intento "+i+" de 5)");srv=await dispositivo.gatt.connect();break;}
+    catch(err){
+      if(i===5){estado("No se pudo conectar. Cierra por completo la app WHOOP del iPhone, y en Ajustes › Bluetooth toca la «i» junto a WHOOP y «Olvidar». Luego reintenta. ["+desc(err)+"]",true);
+        $('btn').textContent="Reintentar"; $('btn').onclick=()=>enlazar(); return;}
+      await new Promise(r=>setTimeout(r,1500));
+    }
+  }
   try{const b=await(await srv.getPrimaryService(0x180F)).getCharacteristic(0x2A19);
       $('bateria').textContent="Batería "+(await b.readValue()).getUint8(0)+"%"}catch{}
   let hs;
   try{hs=await srv.getPrimaryService(0x180D);}
   catch{
-    estado("La pulsera conecta pero NO está transmitiendo el pulso. Actívalo en la app WHOOP, o pruébala puesta en la muñeca y recién cargada.",true);
-    $('btn').textContent="Reintentar"; $('btn').onclick=()=>enlazar().catch(e=>estado("No se conectó: "+e,true));
-    return;
+    estado("La pulsera conecta pero NO está transmitiendo el pulso. Pruébala puesta en la muñeca y recién cargada, o actívalo en la app WHOOP.",true);
+    $('btn').textContent="Reintentar"; $('btn').onclick=()=>enlazar(); return;
   }
-  carHR=await hs.getCharacteristic(0x2A37);
-  await carHR.startNotifications();
-  carHR.addEventListener('characteristicvaluechanged',alLlegar);
+  try{
+    carHR=await hs.getCharacteristic(0x2A37);
+    await carHR.startNotifications();
+    carHR.addEventListener('characteristicvaluechanged',alLlegar);
+  }catch(err){estado("Conectó, pero no pudo leer el pulso: "+desc(err),true);
+    $('btn').textContent="Reintentar"; $('btn').onclick=()=>enlazar(); return;}
   $('btn').textContent="Desconectar"; $('btn').onclick=desconectar;
   estado("Conectada y grabando. Ponte la pulsera en la muñeca.");
 }
