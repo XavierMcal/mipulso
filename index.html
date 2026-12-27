@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Mi Pulso</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010">
+<style>
+:root{--fondo:#f6f6f6;--sup:#fff;--tinta:#191919;--tinta2:#666;--linea:#e7e7e7;--serie:#257de0;--ok:#2e8b57;--aviso:#c77d00;--grave:#dc3c3d}
+@media(prefers-color-scheme:dark){:root{--fondo:#101010;--sup:#191919;--tinta:#efefef;--tinta2:#9c9c9c;--linea:#303030;--serie:#338ced;--ok:#3cb371;--aviso:#e0a33c;--grave:#e86a6b}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:720px;margin:auto;padding:16px}
+h1{font-size:20px;margin:4px 0 14px}
+.tarj{background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:16px;margin-bottom:14px}
+.fila{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+h2{font-size:16px;margin:0 0 4px}
+.sec{color:var(--tinta2);font-size:13px}
+#bpm{font-size:84px;line-height:.95;font-weight:700;font-variant-numeric:tabular-nums}
+#zona{font-size:14px;font-weight:600}
+button{font:inherit;font-weight:600;color:#fff;background:var(--serie);border:0;border-radius:10px;padding:12px 18px;cursor:pointer}
+button.sec2{background:transparent;color:var(--serie);border:1px solid var(--serie);font-weight:500;padding:9px 14px}
+button:disabled{opacity:.5}
+#estado{font-size:13px;color:var(--tinta2);margin-top:8px}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dato{background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:12px}
+.dato .n{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.dato .n small{font-size:14px;font-weight:500;color:var(--tinta2)}
+.dato .et{font-size:12px;color:var(--tinta2)}
+.barra{height:8px;border-radius:4px;background:var(--linea);overflow:hidden;margin-top:8px}
+.barra>i{display:block;height:100%;background:var(--serie)}
+#caja{position:relative;height:200px;margin-top:6px}
+svg{display:block;width:100%;height:100%}svg text{fill:var(--tinta2);font-size:11px}
+select,input{font:inherit;color:inherit;background:var(--sup);border:1px solid var(--linea);border-radius:8px;padding:7px 9px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--linea)}
+th{font-weight:500;color:var(--tinta2);font-size:12px}
+th:first-child,td:first-child{text-align:left}
+.zonas{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0}
+.zonas>i{height:100%}
+.ley{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--tinta2)}
+.ley span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.aviso{background:color-mix(in srgb,var(--aviso) 14%,var(--sup));border-color:var(--aviso)}
+</style></head><body><main>
+<h1>Mi Pulso <span class="sec" id="ver"></span></h1>
+
+<div class="tarj" id="tConexion">
+  <div class="fila">
+    <div><div class="sec">Pulso ahora</div><div><span id="bpm">--</span> <span class="sec">lpm</span></div>
+      <div id="zona" class="sec">&nbsp;</div></div>
+    <div class="sec" id="bateria" style="text-align:right"></div>
+  </div>
+  <button id="btn" style="width:100%;margin-top:12px">Conectar pulsera</button>
+  <div id="estado">Toca «Conectar pulsera». La app WHOOP debe estar cerrada.</div>
+</div>
+
+<div class="tres">
+  <div class="dato"><div class="n" id="dRep">--</div><div class="et">Pulso en reposo</div></div>
+  <div class="dato"><div class="n" id="dEsf">--</div><div class="et">Esfuerzo de hoy (0–21)</div>
+    <div class="barra"><i id="bEsf" style="width:0"></i></div></div>
+  <div class="dato"><div class="n" id="dRec">--</div><div class="et" id="etRec">Recuperación</div></div>
+</div>
+
+<div class="tarj">
+  <div class="fila"><h2 id="titulo">Últimos 10 minutos</h2>
+    <select id="rango" aria-label="Período"><option value="">Últimos 10 minutos</option></select></div>
+  <div class="sec" id="resumen">&nbsp;</div>
+  <div id="caja"><svg id="svg" role="img" aria-label="Gráfico del pulso"></svg></div>
+  <div class="zonas" id="zbar"></div>
+  <div class="ley" id="zley"></div>
+</div>
+
+<div class="tarj">
+  <h2>Historial por día</h2>
+  <div style="overflow-x:auto"><table><thead><tr><th>Día</th><th>Reposo</th><th>Prom.</th><th>Máx.</th><th>Esfuerzo</th><th>Tiempo</th></tr></thead><tbody id="dias"></tbody></table></div>
+</div>
+
+<div class="tarj">
+  <div class="fila"><h2>Ajustes</h2>
+    <label class="sec">Tu edad <input id="edad" type="number" min="5" max="100" style="width:68px" inputmode="numeric"></label></div>
+  <div class="sec" id="maxhr" style="margin-top:6px"></div>
+  <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+    <button class="sec2" id="exportar">Exportar datos</button>
+    <button class="sec2" id="borrar">Borrar todo</button>
+  </div>
+</div>
+
+<p class="sec" style="text-align:center">Tus datos se guardan solo en este iPhone. · <span id="avisoble"></span></p>
+</main>
+<script>
+"use strict";
+const VERSION="v1.0";
+const $=id=>document.getElementById(id);
+$('ver').textContent=VERSION;
+
+/* ---------- Zonas de pulso ---------- */
+const Z=[[.5,"Z1 Suave","#8ab4e8"],[.6,"Z2 Ligero","#5a9be0"],[.7,"Z3 Aeróbico","#257de0"],
+         [.8,"Z4 Intenso","#c77d00"],[.9,"Z5 Máximo","#dc3c3d"]];
+let edad=+localStorage.edad||30, maxHR=220-edad;
+function zonaDe(bpm){let i=0;for(let k=0;k<Z.length;k++)if(bpm>=Z[k][0]*maxHR)i=k;return i}
+function pintaMax(){maxHR=220-edad;$('maxhr').textContent=`Pulso máximo estimado: ${maxHR} lpm (220 − edad). Sirve para las zonas y el esfuerzo.`}
+
+/* ---------- Base de datos en el iPhone (IndexedDB) ---------- */
+let db;
+function abrirDB(){return new Promise((ok,err)=>{const r=indexedDB.open("mipulso",1);
+  r.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains("p"))d.createObjectStore("p")};
+  r.onsuccess=e=>{db=e.target.result;ok()};r.onerror=()=>err(r.error)})}
+function guardar(t,bpm){const tx=db.transaction("p","readwrite");tx.objectStore("p").put(bpm,t)}
+function leerRango(desde,hasta){return new Promise(ok=>{const out=[];
+  const tx=db.transaction("p","readonly");
+  tx.objectStore("p").openCursor(IDBKeyRange.bound(desde,hasta)).onsuccess=e=>{
+    const c=e.target.result;if(c){out.push([c.key,c.value]);c.continue()}else ok(out)}})}
+
+/* ---------- Pulsera por Bluetooth (Web Bluetooth / Bluefy) ---------- */
+let dispositivo=null, carHR=null, ultima=0, pendientes=[];
+const HRV_RR=[];   // intervalos RR recientes, si la pulsera los manda
+
+function leeHR(dv){
+  const f=dv.getUint8(0), hr=f&1?dv.getUint16(1,true):dv.getUint8(1);
+  let i=f&1?3:2; if(f&8)i+=2;
+  const rr=[]; if(f&0x10){while(i+1<dv.byteLength){rr.push(Math.round(dv.getUint16(i,true)*1000/1024));i+=2}}
+  return {hr,rr};
+}
+function alLlegar(e){
+  const {hr,rr}=leeHR(e.target.value);
+  if(rr.length){HRV_RR.push(...rr);if(HRV_RR.length>120)HRV_RR.splice(0,HRV_RR.length-120)}
+  if(!hr)return;                       // 0 = la pulsera no detecta pulso (no está en la muñeca)
+  const t=Math.floor(Date.now()/1000); ultima=t; guardar(t,hr);
+  $('bpm').textContent=hr;
+  const z=Z[zonaDe(hr)]; $('zona').textContent=z[1]; $('zona').style.color=z[2];
+  sumaEsfuerzo(hr);
+}
+async function conectar(){
+  if(!navigator.bluetooth){estado("Este navegador no tiene Bluetooth. Abre esta página en Bluefy.",true);return}
+  try{
+    estado("Elige «WHOOP» en la lista…");
+    dispositivo=await navigator.bluetooth.requestDevice({
+      filters:[{namePrefix:"WHOOP"}], optionalServices:[0x180D,0x180F]});
+    dispositivo.addEventListener('gattserverdisconnected',reconectar);
+    await enlazar();
+  }catch(err){
+    if((err.name||"")==="NotFoundError")estado("No elegiste ninguna pulsera.");
+    else estado("No se conectó: "+(err.message||err),true);
+  }
+}
+async function enlazar(){
+  estado("Conectando…");
+  const srv=await dispositivo.gatt.connect();
+  try{const b=await(await srv.getPrimaryService(0x180F)).getCharacteristic(0x2A19);
+      $('bateria').textContent="Batería "+(await b.readValue()).getUint8(0)+"%"}catch{}
+  let hs;
+  try{hs=await srv.getPrimaryService(0x180D);}
+  catch{
+    estado("La pulsera conecta pero NO está transmitiendo el pulso. Actívalo en la app WHOOP, o pruébala puesta en la muñeca y recién cargada.",true);
+    $('btn').textContent="Reintentar"; $('btn').onclick=()=>enlazar().catch(e=>estado("No se conectó: "+e,true));
+    return;
+  }
+  carHR=await hs.getCharacteristic(0x2A37);
+  await carHR.startNotifications();
+  carHR.addEventListener('characteristicvaluechanged',alLlegar);
+  $('btn').textContent="Desconectar"; $('btn').onclick=desconectar;
+  estado("Conectada y grabando. Ponte la pulsera en la muñeca.");
+}
+let reintento=null;
+function reconectar(){
+  carHR=null; $('bpm').textContent="--"; $('zona').textContent="";
+  estado("Se perdió la conexión. Reintentando…");
+  clearTimeout(reintento);
+  reintento=setTimeout(async()=>{try{if(dispositivo)await enlazar()}catch{reconectar()}},3000);
+}
+async function desconectar(){
+  clearTimeout(reintento);
+  try{if(dispositivo&&dispositivo.gatt.connected)dispositivo.gatt.disconnect()}catch{}
+  dispositivo=null;carHR=null;
+  $('btn').textContent="Conectar pulsera"; $('btn').onclick=conectar;
+  $('bpm').textContent="--"; $('zona').textContent="";
+  estado("Desconectada.");
+}
+function estado(t,malo){$('estado').textContent=t;$('tConexion').classList.toggle('aviso',!!malo)}
+
+/* ---------- Esfuerzo (estimación tipo «strain») ---------- */
+let esfLoad=0, esfDia=hoy();
+function hoy(){return new Date().toLocaleDateString('sv')}     // AAAA-MM-DD local
+function sumaEsfuerzo(hr){
+  if(hoy()!==esfDia){esfDia=hoy();esfLoad=0}
+  esfLoad+=(zonaDe(hr)+1)/60;        // peso de la zona por segundo (una lectura ≈ 1 s)
+  const e=21*(1-Math.exp(-esfLoad/90));
+  $('dEsf').textContent=e.toFixed(1); $('bEsf').style.width=(e/21*100)+'%';
+}
+
+/* ---------- Gráfico ---------- */
+let datos=null;
+async function verSerie(){
+  const dia=$('rango').value; const ahora=Math.floor(Date.now()/1000);
+  let desde,hasta,paso;
+  if(dia){const d=new Date(dia+'T00:00');desde=d.getTime()/1000;hasta=desde+86400;paso=60}
+  else{hasta=ahora+1;desde=hasta-600;paso=1}
+  const crudo=await leerRango(desde,hasta);
+  $('titulo').textContent=dia?fechaL(dia):'Últimos 10 minutos';
+  // agrupa por «paso» segundos
+  const m=new Map();
+  for(const [t,v] of crudo){const k=Math.floor(t/paso)*paso;const a=m.get(k)||[0,0,1e9,0];a[0]+=v;a[1]++;a[2]=Math.min(a[2],v);a[3]=Math.max(a[3],v);m.set(k,a)}
+  const pts=[...m].sort((a,b)=>a[0]-b[0]).map(([k,a])=>[k,Math.round(a[0]/a[1]),a[2],a[3]]);
+  datos={pts,desde,hasta,paso,dia};dibujar();pintaZonas(crudo);
+}
+function dibujar(){
+  if(!datos)return;
+  const {pts,paso}=datos, W=$('caja').clientWidth, H=200, m={i:34,d:8,a:10,b:22};
+  $('svg').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!pts.length){$('resumen').textContent='';$('svg').innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Aún no hay lecturas</text>`;return}
+  let desde=datos.desde,hasta=datos.hasta;
+  if(paso>1){desde=pts[0][0];hasta=Math.max(pts.at(-1)[0]+60,desde+600)}
+  const vals=pts.map(p=>p[1]),lo=Math.floor((Math.min(...vals)-5)/10)*10,hi=Math.ceil((Math.max(...vals)+5)/10)*10;
+  const x=t=>m.i+(t-desde)/(hasta-desde)*(W-m.i-m.d),y=v=>m.a+(hi-v)/(hi-lo)*(H-m.a-m.b);
+  $('resumen').textContent=`Mín ${Math.min(...pts.map(p=>p[2]))} · Prom ${Math.round(vals.reduce((a,b)=>a+b)/vals.length)} · Máx ${Math.max(...pts.map(p=>p[3]))}`;
+  let g='';const salto=hi-lo>80?20:10;
+  for(let v=lo;v<=hi;v+=salto)g+=`<line x1="${m.i}" x2="${W-m.d}" y1="${y(v)}" y2="${y(v)}" stroke="var(--linea)"/><text x="${m.i-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  const n=W<440?3:5;
+  for(let k=0;k<=n;k++){const t=desde+(hasta-desde)*k/n;g+=`<text x="${x(t)}" y="${H-6}" text-anchor="${k==0?'start':k==n?'end':'middle'}">${horaL(t)}</text>`}
+  const corte=Math.max(10,paso*3);let tr=[],ant=-1e12;
+  for(const p of pts){if(p[0]-ant>corte)tr.push([]);tr.at(-1).push(p);ant=p[0]}
+  for(const s of tr)g+=s.length<2?`<circle cx="${x(s[0][0])}" cy="${y(s[0][1])}" r="3.5" fill="var(--serie)"/>`
+    :`<polyline points="${s.map(p=>x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="var(--serie)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  $('svg').innerHTML=g;
+}
+function pintaZonas(crudo){
+  const seg=[0,0,0,0,0];for(const [,v] of crudo)seg[zonaDe(v)]++;
+  const tot=crudo.length||1;
+  $('zbar').innerHTML=Z.map((z,i)=>`<i style="width:${seg[i]/tot*100}%;background:${z[2]}"></i>`).join('');
+  $('zley').innerHTML=Z.map((z,i)=>`<span style="--c:${z[2]}">${z[1]} ${Math.round(seg[i]/tot*100)}%</span>`).join('');
+}
+
+/* ---------- Reposo, recuperación e historial por día ---------- */
+async function verResumen(){
+  const ahora=Math.floor(Date.now()/1000);
+  const dias=[];
+  for(let k=0;k<30;k++){
+    const d=new Date();d.setDate(d.getDate()-k);const et=d.toLocaleDateString('sv');
+    const ini=new Date(et+'T00:00').getTime()/1000;
+    const p=await leerRango(ini,ini+86400);
+    if(!p.length)continue;
+    const vals=p.map(q=>q[1]).sort((a,b)=>a-b);
+    const rep=Math.round(vals.slice(0,Math.max(1,Math.floor(vals.length*.05))).reduce((a,b)=>a+b,0)/Math.max(1,Math.floor(vals.length*.05)));
+    let load=0;for(const v of vals)load+=(zonaDe(v)+1)/60;
+    dias.push({et,rep,prom:Math.round(vals.reduce((a,b)=>a+b)/vals.length),max:vals.at(-1),
+               esf:+(21*(1-Math.exp(-load/90))).toFixed(1),seg:p.length});
+  }
+  $('dias').innerHTML=dias.map(d=>`<tr><td>${fechaL(d.et)}</td><td>${d.rep}</td><td>${d.prom}</td><td>${d.max}</td><td>${d.esf}</td><td>${dur(d.seg)}</td></tr>`).join('')
+    ||'<tr><td colspan="6" class="sec">Aún no hay días grabados</td></tr>';
+  // pulso en reposo = mediana del reposo de los últimos días
+  if(dias.length){const reps=dias.map(d=>d.rep).sort((a,b)=>a-b);$('dRep').textContent=`${reps[Math.floor(reps.length/2)]} <small>lpm</small>`}
+  // recuperación: necesita HRV o varios días de reposo como línea base
+  recuperacion(dias);
+  // selector de días
+  const act=$('rango').value;
+  $('rango').innerHTML='<option value="">Últimos 10 minutos</option>'+dias.map(d=>`<option value="${d.et}">${fechaL(d.et)}</option>`).join('');
+  $('rango').value=act;
+}
+function recuperacion(dias){
+  if(dias.length<4){$('dRec').textContent="…";$('etRec').textContent="Recuperación (reuniendo datos)";return}
+  // sin HRV fiable, estimamos con el reposo de hoy vs la línea base de días previos (reposo bajo = mejor)
+  const base=dias.slice(1).map(d=>d.rep);const prom=base.reduce((a,b)=>a+b)/base.length;
+  const sd=Math.sqrt(base.reduce((a,b)=>a+(b-prom)**2,0)/base.length)||3;
+  const z=(prom-dias[0].rep)/sd;                 // reposo más bajo que lo normal → z positivo → mejor
+  const rec=Math.max(1,Math.min(99,Math.round(50+z*20)));
+  $('dRec').textContent=rec+' <small>%</small>';
+  $('dRec').style.color=rec>=66?'var(--ok)':rec>=34?'var(--aviso)':'var(--grave)';
+  $('etRec').textContent="Recuperación (estimada)";
+}
+
+/* ---------- Utilidades ---------- */
+const horaL=(t,seg)=>new Date(t*1000).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit',hour12:false});
+const fechaL=d=>new Date(d+'T12:00').toLocaleDateString('es-EC',{weekday:'short',day:'numeric',month:'short'});
+const dur=s=>s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
+
+/* ---------- Exportar / borrar ---------- */
+async function exportar(){
+  const p=await leerRango(0,Math.floor(Date.now()/1000)+1);
+  const txt="fecha_hora,pulso\n"+p.map(([t,v])=>new Date(t*1000).toISOString()+","+v).join("\n");
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));
+  a.download="mipulso.csv";a.click();
+}
+async function borrar(){
+  if(!confirm("¿Borrar TODO el historial guardado en este iPhone? No se puede deshacer."))return;
+  db.transaction("p","readwrite").objectStore("p").clear().onsuccess=()=>{esfLoad=0;verSerie();verResumen()};
+}
+
+/* ---------- Arranque ---------- */
+$('btn').onclick=conectar;
+$('edad').value=edad; pintaMax();
+$('edad').onchange=()=>{edad=Math.max(5,Math.min(100,+$('edad').value||30));localStorage.edad=edad;pintaMax();verSerie();verResumen()};
+$('rango').onchange=verSerie;
+$('exportar').onclick=exportar; $('borrar').onclick=borrar;
+addEventListener('resize',dibujar);
+$('avisoble').textContent=navigator.bluetooth?"Bluetooth disponible ✓":"Ábrela en Bluefy para usar el Bluetooth.";
+abrirDB().then(()=>{verSerie();verResumen();
+  setInterval(()=>{if(Date.now()/1000-ultima>12&&carHR)$('bpm').textContent="--";},2000);
+  setInterval(verSerie,5000); setInterval(verResumen,60000);});
+</script></body></html>
