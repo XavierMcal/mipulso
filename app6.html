@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Mi Pulso</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010">
+<style>
+:root{--fondo:#f6f6f6;--sup:#fff;--tinta:#191919;--tinta2:#666;--linea:#e7e7e7;--serie:#257de0;--ok:#2e8b57;--aviso:#c77d00;--grave:#dc3c3d;--rec:#16a34a;--prof:#1e3a8a;--lig:#3b82f6;--rem:#8b5cf6;--desp:#9ca3af}
+@media(prefers-color-scheme:dark){:root{--fondo:#0c0c0c;--sup:#191919;--tinta:#efefef;--tinta2:#9c9c9c;--linea:#2b2b2b;--serie:#338ced;--ok:#3cb371;--aviso:#e0a33c;--grave:#e86a6b;--rec:#22c55e;--prof:#3b5bdb;--lig:#4f93f5;--rem:#a78bfa;--desp:#6b7280}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif}
+#app{max-width:720px;margin:auto;padding:0 14px calc(78px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--fondo);padding:env(safe-area-inset-top) 0 8px;border-bottom:1px solid var(--linea);margin-bottom:12px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}
+.hd .viv{display:flex;align-items:baseline;gap:6px}
+.hd #bpm{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.hd .lpm{font-size:12px;color:var(--tinta2)}
+.hd #zona{font-size:12px;font-weight:600}
+button{font:inherit;font-weight:600;color:#fff;background:var(--serie);border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+button.chico{padding:7px 12px;font-size:14px}
+button.sec2{background:transparent;color:var(--serie);border:1px solid var(--serie);font-weight:500}
+button.alerta{background:var(--grave)}
+button:disabled{opacity:.5}
+#estado{font-size:12px;color:var(--tinta2);margin-top:6px;min-height:1.2em}
+#estado.malo{color:var(--grave)}
+h1{font-size:19px;margin:2px 0 2px}
+h2{font-size:16px;margin:0 0 8px}
+.sec{color:var(--tinta2);font-size:13px}
+.tarj{background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:16px;margin-bottom:12px}
+.anillos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.anillo{background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:14px 10px;text-align:center}
+.anillo svg{width:84px;height:84px}
+.anillo .cf{font-size:22px;font-weight:700}
+.anillo .et{font-size:12px;color:var(--tinta2);margin-top:4px}
+.anillo,.dato{min-width:0}
+.anillo .cf,.dato .n{overflow:hidden;text-overflow:ellipsis}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dato{background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:12px}
+.dato .n{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.dato .n small{font-size:13px;font-weight:500;color:var(--tinta2)}
+.dato .et{font-size:12px;color:var(--tinta2)}
+.fila{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:space-between;align-items:center}
+select,input{font:inherit;color:inherit;background:var(--sup);border:1px solid var(--linea);border-radius:8px;padding:8px 9px}
+input{width:84px}
+#caja{position:relative;height:200px;margin-top:6px}
+svg.g{display:block;width:100%;height:100%}svg.g text{fill:var(--tinta2);font-size:11px}
+.barras{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0}
+.barras>i{height:100%}
+.ley{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--tinta2)}
+.ley span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--linea)}
+th{font-weight:500;color:var(--tinta2);font-size:12px}
+th:first-child,td:first-child{text-align:left}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;background:var(--sup);border-top:1px solid var(--linea);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--tinta2);border:0;border-radius:0;padding:10px 2px 8px;font-size:11px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button .ic{font-size:19px;line-height:1}
+nav button.on{color:var(--serie)}
+.pest{display:none}.pest.on{display:block}
+.aviso{background:color-mix(in srgb,var(--aviso) 14%,var(--sup));border-color:var(--aviso)}
+.grande{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.chip{display:inline-block;background:var(--linea);color:var(--tinta2);border-radius:20px;padding:3px 10px;font-size:12px}
+.nota{font-size:12px;color:var(--tinta2);margin-top:8px;line-height:1.4}
+</style></head><body>
+<script>
+window.addEventListener('error',function(ev){var b=document.getElementById('diag');
+  if(!b){b=document.createElement('div');b.id='diag';b.style.cssText='background:#8b0000;color:#fff;padding:10px;margin:10px;border-radius:8px;font:12px/1.4 monospace;white-space:pre-wrap';(document.body||document.documentElement).insertBefore(b,document.body?document.body.firstChild:null);}
+  b.textContent='ERROR JS: '+(ev.message||'?')+'\n'+(ev.filename||'')+' línea '+ev.lineno+':'+ev.colno;});
+</script>
+
+<header>
+  <div class="hd">
+    <div class="viv"><span id="bpm">--</span><span class="lpm">lpm</span> <span id="zona"></span></div>
+    <div style="text-align:right"><div class="sec">Mi Pulso <span id="ver"></span></div>
+      <div class="sec" id="bateria"></div></div>
+  </div>
+  <button id="btn" style="width:100%;margin-top:8px" onclick="window.conectar&&window.conectar()">Conectar</button>
+  <div id="estado">Toca «Conectar». Cierra antes la app WHOOP.</div>
+</header>
+
+<div id="app">
+
+<!-- ===== HOY ===== -->
+<section class="pest on" id="p-hoy">
+  <h1>Hoy</h1>
+  <div class="anillos">
+    <div class="anillo"><svg id="aRec" viewBox="0 0 36 36"></svg><div class="cf" id="vRec">--</div><div class="et">Recuperación</div></div>
+    <div class="anillo"><svg id="aEsf" viewBox="0 0 36 36"></svg><div class="cf" id="vEsf">--</div><div class="et">Esfuerzo</div></div>
+    <div class="anillo"><svg id="aSue" viewBox="0 0 36 36"></svg><div class="cf" id="vSue">--</div><div class="et">Sueño</div></div>
+  </div>
+  <div class="mini" style="margin-top:12px">
+    <div class="dato"><div class="n" id="dRep">--</div><div class="et">Pulso en reposo</div></div>
+    <div class="dato"><div class="n" id="dHrv">--</div><div class="et">HRV (ms)</div></div>
+    <div class="dato"><div class="n" id="dCal">--</div><div class="et">Calorías hoy</div></div>
+  </div>
+  <p class="nota" id="notaHoy"></p>
+</section>
+
+<!-- ===== SUEÑO ===== -->
+<section class="pest" id="p-sueno">
+  <h1>Sueño</h1>
+  <div class="tarj" id="tSueno">
+    <div class="fila"><h2 style="margin:0">Modo sueño</h2><button id="btnSueno" class="chico">Iniciar</button></div>
+    <p class="nota">Para medir tu sueño: pon el iPhone a cargar, deja la app abierta, apaga el bloqueo automático (Ajustes › Pantalla › Bloqueo automático › Nunca) y duerme con la pulsera puesta. Al despertar, toca «Terminar».</p>
+    <div id="suenoVivo" class="sec"></div>
+  </div>
+  <div class="tarj" id="tNoche" style="display:none">
+    <h2>Anoche <span class="chip">estimado</span></h2>
+    <div class="fila"><div class="grande" id="sDur">--</div><div style="text-align:right"><div class="n" id="sPts" style="font-size:24px;font-weight:700">--</div><div class="et">Puntaje</div></div></div>
+    <div class="barras" id="sBar"></div>
+    <div class="ley" id="sLey"></div>
+    <div class="mini" style="margin-top:12px">
+      <div class="dato"><div class="n" id="sMin">--</div><div class="et">Pulso mínimo</div></div>
+      <div class="dato"><div class="n" id="sDesp">--</div><div class="et">Despertares</div></div>
+      <div class="dato"><div class="n" id="sEfi">--</div><div class="et">Eficiencia</div></div>
+    </div>
+    <div id="cajaS" style="position:relative;height:160px;margin-top:10px"><svg class="g" id="svgS"></svg></div>
+  </div>
+  <div class="tarj"><h2>Historial de noches</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>Noche</th><th>Dormido</th><th>Profundo</th><th>Despert.</th><th>Puntaje</th></tr></thead><tbody id="noches"></tbody></table></div>
+  </div>
+</section>
+
+<!-- ===== ESFUERZO ===== -->
+<section class="pest" id="p-esf">
+  <h1>Esfuerzo</h1>
+  <div class="tarj">
+    <div class="fila"><div><div class="grande" id="eHoy">--</div><div class="et">Esfuerzo de hoy (0–21)</div></div>
+      <div style="text-align:right"><div class="n" id="eCal" style="font-size:24px;font-weight:700">--</div><div class="et">Calorías</div></div></div>
+    <div class="barras" id="eBar" style="height:12px"></div>
+    <div class="ley" id="eLey"></div>
+  </div>
+  <div class="tarj" id="tEntreno">
+    <div class="fila"><h2 style="margin:0">Entrenamiento</h2><button id="btnEntreno" class="chico">Iniciar</button></div>
+    <div id="entrenoVivo" class="sec" style="margin-top:8px"></div>
+  </div>
+  <div class="tarj"><h2>Entrenamientos</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>Cuándo</th><th>Dur.</th><th>Prom.</th><th>Máx.</th><th>Esf.</th><th>Cal.</th></tr></thead><tbody id="entrenos"></tbody></table></div>
+  </div>
+</section>
+
+<!-- ===== PULSO ===== -->
+<section class="pest" id="p-pulso">
+  <h1>Pulso</h1>
+  <div class="tarj">
+    <div class="fila"><h2 id="titulo" style="margin:0">Últimos 10 minutos</h2>
+      <select id="rango" aria-label="Período"><option value="">Últimos 10 minutos</option></select></div>
+    <div class="sec" id="resumen">&nbsp;</div>
+    <div id="caja"><svg class="g" id="svg"></svg></div>
+    <div class="barras" id="zbar" style="height:10px"></div>
+    <div class="ley" id="zley"></div>
+  </div>
+  <div class="tarj"><h2>Resumen por día</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>Día</th><th>Reposo</th><th>Prom.</th><th>Máx.</th><th>Esf.</th><th>Tiempo</th></tr></thead><tbody id="dias"></tbody></table></div>
+  </div>
+</section>
+
+<!-- ===== AJUSTES ===== -->
+<section class="pest" id="p-ajustes">
+  <h1>Ajustes</h1>
+  <div class="tarj">
+    <div class="fila" style="margin-bottom:10px"><label class="sec">Edad</label><input id="edad" type="number" min="5" max="100" inputmode="numeric"></div>
+    <div class="fila" style="margin-bottom:10px"><label class="sec">Peso (kg)</label><input id="peso" type="number" min="20" max="250" inputmode="numeric"></div>
+    <div class="fila" style="margin-bottom:10px"><label class="sec">Sexo</label>
+      <select id="sexo"><option value="h">Hombre</option><option value="m">Mujer</option></select></div>
+    <div class="fila"><label class="sec">Objetivo de sueño (h)</label><input id="objSueno" type="number" min="4" max="12" step="0.5" inputmode="decimal"></div>
+    <div class="nota" id="maxhr"></div>
+  </div>
+  <div class="tarj">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="sec2" id="exportar">Exportar datos (CSV)</button>
+      <button class="alerta" id="borrar">Borrar todo</button>
+    </div>
+    <p class="nota">Tus datos se guardan solo en este iPhone. · <span id="avisoble"></span></p>
+  </div>
+</section>
+
+</div>
+
+<nav>
+  <button class="on" data-t="hoy"><span class="ic">⌂</span>Hoy</button>
+  <button data-t="sueno"><span class="ic">☾</span>Sueño</button>
+  <button data-t="esf"><span class="ic">⚡</span>Esfuerzo</button>
+  <button data-t="pulso"><span class="ic">♥</span>Pulso</button>
+  <button data-t="ajustes"><span class="ic">⚙</span>Ajustes</button>
+</nav>
+
+<script>
+function _err(e){var d=document.createElement('div');
+  d.style.cssText='background:#8b0000;color:#fff;padding:12px;margin:10px;border-radius:8px;font:12px/1.5 monospace;white-space:pre-wrap;word-break:break-word';
+  d.textContent='FALLA REAL: '+((e&&e.name?e.name+': ':'')+((e&&e.message)||e))+'\n'+((e&&e.stack)||'');
+  (document.body||document.documentElement).insertBefore(d,document.body?document.body.firstChild:null);}
+try{
+const VERSION="v6";
+const $=id=>document.getElementById(id);
+$('ver').textContent=VERSION;
+window.conectar=function(){return conectar.apply(null,arguments)};
+
+/* ---------- almacenamiento seguro ---------- */
+function lsGet(k){try{return localStorage.getItem(k)}catch{return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch{}}
+function jGet(k,d){try{return JSON.parse(lsGet(k))??d}catch{return d}}
+function jSet(k,v){lsSet(k,JSON.stringify(v))}
+
+let edad=+lsGet("edad")||30, peso=+lsGet("peso")||70, sexo=lsGet("sexo")||"h",
+    objSueno=+lsGet("objSueno")||8, maxHR=220-edad;
+
+/* ---------- base de datos ---------- */
+let db;
+function abrirDB(){return new Promise(ok=>{try{const r=indexedDB.open("mipulso",2);
+  r.onupgradeneeded=e=>{const d=e.target.result;
+    if(!d.objectStoreNames.contains("p"))d.createObjectStore("p");
+    if(!d.objectStoreNames.contains("h"))d.createObjectStore("h");};
+  r.onsuccess=e=>{db=e.target.result;ok()};r.onerror=()=>ok()}catch{ok()}})}
+function guardar(t,bpm){if(!db)return;try{db.transaction("p","readwrite").objectStore("p").put(bpm,t)}catch{}}
+function guardarHrv(t,ms){if(!db)return;try{db.transaction("h","readwrite").objectStore("h").put(ms,t)}catch{}}
+function leer(store,desde,hasta){return new Promise(ok=>{if(!db)return ok([]);const out=[];
+  try{db.transaction(store,"readonly").objectStore(store).openCursor(IDBKeyRange.bound(desde,hasta)).onsuccess=e=>{
+    const c=e.target.result;if(c){out.push([c.key,c.value]);c.continue()}else ok(out)}}catch{ok([])}})}
+const leerRango=(a,b)=>leer("p",a,b);
+
+/* ---------- zonas ---------- */
+const Z=[[.5,"Z1 Suave","#8ab4e8"],[.6,"Z2 Ligero","#5a9be0"],[.7,"Z3 Aeróbico","#257de0"],
+         [.8,"Z4 Intenso","#c77d00"],[.9,"Z5 Máximo","#dc3c3d"]];
+function zonaDe(bpm){let i=0;for(let k=0;k<Z.length;k++)if(bpm>=Z[k][0]*maxHR)i=k;return i}
+
+/* ---------- utilidades ---------- */
+const horaL=t=>new Date(t*1000).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit',hour12:false});
+const fechaL=d=>new Date(d+'T12:00').toLocaleDateString('es-EC',{weekday:'short',day:'numeric',month:'short'});
+const dur=s=>s<60?Math.round(s)+' s':s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
+const durHM=s=>Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m';
+const diaDe=t=>new Date(t*1000).toLocaleDateString('sv');
+const hoy=()=>new Date().toLocaleDateString('sv');
+const pct=(a,p)=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]};
+const prom=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+function calMin(hr){const k=sexo==="m"?(-20.4022+0.4472*hr-0.1263*peso+0.074*edad):(-55.0969+0.6309*hr+0.1988*peso+0.2017*edad);return Math.max(0,k/4.184)}
+
+/* ---------- Bluetooth ---------- */
+const UUID={hr:"0000180d-0000-1000-8000-00805f9b34fb",hrm:"00002a37-0000-1000-8000-00805f9b34fb",
+            bat:"0000180f-0000-1000-8000-00805f9b34fb",batn:"00002a19-0000-1000-8000-00805f9b34fb"};
+let dispositivo=null,carHR=null,ultima=0,rrBuf=[],hrvUlt=null,lockSueno=null;
+let esfLoad=0,esfDia=hoy();
+
+function leeHR(dv){const f=dv.getUint8(0),hr=f&1?dv.getUint16(1,true):dv.getUint8(1);
+  let i=f&1?3:2;if(f&8)i+=2;const rr=[];if(f&0x10){while(i+1<dv.byteLength){rr.push(Math.round(dv.getUint16(i,true)*1000/1024));i+=2}}return {hr,rr};}
+function rmssd(rr){if(rr.length<4)return null;let s=0,n=0;for(let i=1;i<rr.length;i++){const d=rr[i]-rr[i-1];if(Math.abs(d)<400){s+=d*d;n++}}return n?Math.round(Math.sqrt(s/n)):null;}
+let ultHrvGuardado=0;
+function alLlegar(e){
+  const {hr,rr}=leeHR(e.target.value);
+  if(rr.length){rrBuf.push(...rr);if(rrBuf.length>200)rrBuf.splice(0,rrBuf.length-200);
+    const v=rmssd(rrBuf.slice(-60));if(v){hrvUlt=v;$('dHrv').textContent=v;
+      const t=Math.floor(Date.now()/1000);if(t-ultHrvGuardado>=60){ultHrvGuardado=t;guardarHrv(t,v)}}}
+  if(!hr)return;
+  const t=Math.floor(Date.now()/1000);ultima=t;guardar(t,hr);
+  $('bpm').textContent=hr;const z=Z[zonaDe(hr)];$('zona').textContent=z[1];$('zona').style.color=z[2];
+  if(hoy()!==esfDia){esfDia=hoy();esfLoad=0}
+  esfLoad+=(zonaDe(hr)+1)/60;
+}
+async function conectar(){
+  if(!navigator.bluetooth){estado("Este navegador no tiene Bluetooth. Ábrela en Bluefy.",true);return}
+  try{estado("Elige «WHOOP …» en la lista…");
+    dispositivo=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[UUID.hr,UUID.bat]});
+    dispositivo.addEventListener('gattserverdisconnected',reconectar);
+  }catch(err){if((err.name||"")==="NotFoundError")estado("No elegiste ninguna pulsera.");
+    else estado("No se pudo abrir la lista: "+desc(err),true);return;}
+  await enlazar();
+}
+function desc(err){return (err&&err.name?err.name+": ":"")+(err&&err.message!=null?err.message:err)}
+async function enlazar(){
+  let srv=null;
+  for(let i=1;i<=5;i++){try{estado("Conectando… (intento "+i+" de 5)");srv=await dispositivo.gatt.connect();break;}
+    catch(err){if(i===5){estado("No se pudo conectar. Cierra la app WHOOP y reintenta. ["+desc(err)+"]",true);
+      $('btn').textContent="Reintentar";$('btn').onclick=()=>enlazar();return;}
+      await new Promise(r=>setTimeout(r,1500));}}
+  try{const b=await(await srv.getPrimaryService(UUID.bat)).getCharacteristic(UUID.batn);
+      $('bateria').textContent="Batería "+(await b.readValue()).getUint8(0)+"%"}catch{}
+  let hs;try{hs=await srv.getPrimaryService(UUID.hr);}
+  catch{estado("Conecta pero NO transmite el pulso. Pruébala en la muñeca y recién cargada.",true);
+    $('btn').textContent="Reintentar";$('btn').onclick=()=>enlazar();return;}
+  try{carHR=await hs.getCharacteristic(UUID.hrm);await carHR.startNotifications();
+    carHR.addEventListener('characteristicvaluechanged',alLlegar);}
+  catch(err){estado("Conectó pero no pudo leer el pulso: "+desc(err),true);
+    $('btn').textContent="Reintentar";$('btn').onclick=()=>enlazar();return;}
+  $('btn').textContent="Desconectar";$('btn').onclick=desconectar;
+  estado("Conectada y grabando. Ponte la pulsera.");
+}
+let reintento=null;
+function reconectar(){carHR=null;$('bpm').textContent="--";$('zona').textContent="";
+  estado("Se perdió la conexión. Reintentando…");clearTimeout(reintento);
+  reintento=setTimeout(async()=>{try{if(dispositivo)await enlazar()}catch{reconectar()}},3000);}
+async function desconectar(){clearTimeout(reintento);
+  try{if(dispositivo&&dispositivo.gatt.connected)dispositivo.gatt.disconnect()}catch{}
+  dispositivo=null;carHR=null;$('btn').textContent="Conectar";$('btn').onclick=conectar;
+  $('bpm').textContent="--";$('zona').textContent="";estado("Desconectada.");}
+function estado(t,malo){$('estado').textContent=t;$('estado').classList.toggle('malo',!!malo);}
+
+/* ---------- anillos ---------- */
+function anillo(svg,frac,color,texto){
+  const f=Math.max(0,Math.min(1,frac||0));const r=15.9,c=2*Math.PI*r;
+  $(svg).innerHTML=`<circle cx="18" cy="18" r="${r}" fill="none" stroke="var(--linea)" stroke-width="3.4"/>`+
+    `<circle cx="18" cy="18" r="${r}" fill="none" stroke="${color}" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="${(f*c).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 18 18)"/>`;
+  if(texto!=null)$(svg).innerHTML+=`<text x="18" y="21" text-anchor="middle" style="fill:var(--tinta);font-size:9px;font-weight:700">${texto}</text>`;
+}
+
+/* ---------- HOY ---------- */
+async function verHoy(){
+  const ini=new Date(hoy()+'T00:00').getTime()/1000;
+  const p=await leerRango(ini,Date.now()/1000+1);
+  const vals=p.map(q=>q[1]);
+  // reposo (mediana de reposos recientes) y calorías de hoy
+  let cal=0;for(const [,v] of p)cal+=calMin(v)/60;
+  $('dCal').textContent=Math.round(cal);
+  $('dHrv').textContent=hrvUlt!=null?hrvUlt:"—";
+  const S=jGet("noches",[]);
+  // esfuerzo hoy
+  const e=21*(1-Math.exp(-esfLoad/90));
+  anillo('aEsf',e/21,'var(--serie)');$('vEsf').textContent=e.toFixed(1);
+  // sueño (última noche)
+  const n=S[S.length-1];
+  anillo('aSue',n?n.puntaje/100:0,'var(--rem)');$('vSue').textContent=n?n.puntaje+'%':'–';
+  // recuperación
+  const rec=calcRecuperacion(S);
+  anillo('aRec',rec.pct!=null?rec.pct/100:0,'var(--rec)');
+  $('vRec').textContent=rec.pct!=null?rec.pct+'%':'–';
+  $('vRec').style.color=rec.pct==null?'':rec.pct>=66?'var(--ok)':rec.pct>=34?'var(--aviso)':'var(--grave)';
+  // reposo mostrado = de hoy si hay, si no el de anoche
+  let rep=vals.length?pct(vals,0.05):(n?n.restHR:null);
+  $('dRep').textContent=rep?Math.round(rep):"--";
+  $('notaHoy').textContent=rec.nota||"";
+}
+function calcRecuperacion(S){
+  if(!S.length)return {pct:null,nota:"La recuperación aparece tras tu primera noche con «Modo sueño»."};
+  const hoyN=S[S.length-1];
+  const base=S.slice(0,-1).slice(-7);
+  if(base.length<3)return {pct:null,nota:"Reuniendo datos: la recuperación necesita unas 4 noches para tener tu línea base."};
+  const bRest=base.map(x=>x.restHR).filter(Boolean),bHrv=base.map(x=>x.rmssd).filter(Boolean);
+  let z=0,n=0;
+  if(bRest.length){const m=prom(bRest),sd=Math.sqrt(prom(bRest.map(x=>(x-m)**2)))||3;z+=(m-hoyN.restHR)/sd;n++;}
+  if(bHrv.length&&hoyN.rmssd){const m=prom(bHrv),sd=Math.sqrt(prom(bHrv.map(x=>(x-m)**2)))||5;z+=(hoyN.rmssd-m)/sd;n++;}
+  if(!n)return {pct:null,nota:"Faltan datos para la recuperación."};
+  const r=Math.max(1,Math.min(99,Math.round(50+(z/n)*22)));
+  return {pct:r,nota:bHrv.length?"":"Tu pulsera no envía HRV, así que la recuperación se calcula solo con el pulso en reposo."};
+}
+
+/* ---------- SUEÑO ---------- */
+function sueñoActivo(){return +lsGet("sueno_ini")||0}
+function botonSueno(){
+  const a=sueñoActivo();
+  $('btnSueno').textContent=a?"Terminar":"Iniciar";
+  $('btnSueno').className="chico"+(a?" alerta":"");
+  $('suenoVivo').textContent=a?("Grabando tu sueño desde las "+horaL(a)+". Mantén la app abierta."):"";
+}
+async function toggleSueno(){
+  const a=sueñoActivo();
+  if(a){lsSet("sueno_ini","");if(lockSueno){try{lockSueno.release()}catch{}lockSueno=null;}
+    await analizarNoche(a,Math.floor(Date.now()/1000),true);}
+  else{lsSet("sueno_ini",Math.floor(Date.now()/1000));
+    try{if(navigator.wakeLock)lockSueno=await navigator.wakeLock.request('screen')}catch{}}
+  botonSueno();verSueno();
+}
+async function analizarNoche(ini,fin,guardar){
+  const p=await leerRango(ini,fin);
+  if(p.length<300){if(guardar)alert("No se grabó suficiente. Recuerda dejar la app abierta y la pulsera puesta.");return null;}
+  const vals=p.map(q=>q[1]);
+  const base=pct(vals,0.05);            // pulso de sueño (reposo nocturno)
+  const minHR=Math.min(...vals);
+  const umbralDespierto=base+14;
+  let seg=[0,0,0,0],asleep=0;           // [profundo,ligero,rem,despierto] en segundos
+  for(const [,v] of p){
+    if(v>umbralDespierto)seg[3]++;
+    else if(v<=base+4){seg[0]++;asleep++;}
+    else if(v<=base+9){seg[1]++;asleep++;}
+    else{seg[2]++;asleep++;}
+  }
+  // despertares: tramos sobre el umbral de más de 2 min
+  let desp=0,run=0;
+  for(const [,v] of p){if(v>umbralDespierto){run++;if(run===120)desp++;}else run=0;}
+  const total=p.length;
+  const efi=Math.round(asleep/total*100);
+  const horasDorm=asleep/3600;
+  const puntaje=Math.max(1,Math.min(100,Math.round(
+      40*Math.min(1,horasDorm/objSueno) + 35*(efi/100) + 25*Math.max(0,1-desp/8))));
+  const hrvN=await leer("h",ini,fin);const rmssdN=hrvN.length?Math.round(pct(hrvN.map(x=>x[1]),0.5)):null;
+  const noche={fecha:diaDe(fin-3600),ini,fin,asleep,total,seg,minHR,desp,efi,puntaje,restHR:Math.round(base),rmssd:rmssdN};
+  if(guardar){const S=jGet("noches",[]);
+    if(S.length&&S[S.length-1].fecha===noche.fecha)S[S.length-1]=noche;else S.push(noche);
+    if(S.length>120)S.shift();jSet("noches",S);}
+  return noche;
+}
+async function verSueno(){
+  botonSueno();
+  const S=jGet("noches",[]);const n=S[S.length-1];
+  $('tNoche').style.display=n?"block":"none";
+  if(n){
+    $('sDur').textContent=durHM(n.asleep);
+    $('sPts').textContent=n.puntaje+'%';
+    const et=["Profundo","Ligero","REM","Despierto"],cv=["var(--prof)","var(--lig)","var(--rem)","var(--desp)"];
+    $('sBar').innerHTML=n.seg.map((s,i)=>`<i style="width:${s/n.total*100}%;background:${cv[i]}"></i>`).join('');
+    $('sLey').innerHTML=et.map((e,i)=>`<span style="--c:${cv[i]}">${e} ${durHM(n.seg[i])}</span>`).join('');
+    $('sMin').textContent=n.minHR;
+    $('sDesp').textContent=n.desp;
+    $('sEfi').textContent=n.efi+'%';
+    const p=await leerRango(n.ini,n.fin);dibujarEn('svgS','cajaS',agrupa(p,120),120,160);
+  }
+  $('noches').innerHTML=S.slice().reverse().slice(0,60).map(x=>
+    `<tr><td>${fechaL(x.fecha)}</td><td>${durHM(x.asleep)}</td><td>${durHM(x.seg[0])}</td><td>${x.desp}</td><td>${x.puntaje}%</td></tr>`).join('')
+    ||'<tr><td colspan="5" class="sec">Aún no hay noches</td></tr>';
+}
+
+/* ---------- ESFUERZO ---------- */
+let entrenoVivoTimer=null;
+function entrenoActivo(){return +lsGet("entreno_ini")||0}
+function botonEntreno(){const a=entrenoActivo();
+  $('btnEntreno').textContent=a?"Terminar":"Iniciar";
+  $('btnEntreno').className="chico"+(a?" alerta":"");}
+async function toggleEntreno(){
+  const a=entrenoActivo();
+  if(a){lsSet("entreno_ini","");clearInterval(entrenoVivoTimer);entrenoVivoTimer=null;
+    const p=await leerRango(a,Math.floor(Date.now()/1000));
+    if(p.length>20){const vals=p.map(q=>q[1]);let load=0,cal=0;for(const v of vals){load+=(zonaDe(v)+1)/60;cal+=calMin(v)/60;}
+      const E=jGet("entrenos",[]);E.push({ini:a,dur:p.length,prom:Math.round(prom(vals)),max:Math.max(...vals),
+        esf:+(21*(1-Math.exp(-load/90))).toFixed(1),cal:Math.round(cal)});if(E.length>200)E.shift();jSet("entrenos",E);}
+    $('entrenoVivo').textContent="";
+  }else{lsSet("entreno_ini",Math.floor(Date.now()/1000));
+    entrenoVivoTimer=setInterval(()=>{const s=Math.floor(Date.now()/1000)-entrenoActivo();$('entrenoVivo').textContent="En curso: "+dur(s);},1000);}
+  botonEntreno();verEsf();
+}
+async function verEsf(){
+  const e=21*(1-Math.exp(-esfLoad/90));
+  $('eHoy').textContent=e.toFixed(1);$('eBar').innerHTML=`<i style="width:${e/21*100}%;background:var(--serie)"></i>`;
+  const ini=new Date(hoy()+'T00:00').getTime()/1000;const p=await leerRango(ini,Date.now()/1000+1);
+  let cal=0;const seg=[0,0,0,0,0];for(const [,v] of p){cal+=calMin(v)/60;seg[zonaDe(v)]++;}
+  $('eCal').textContent=Math.round(cal);
+  const tot=p.length||1;
+  $('eLey').innerHTML=Z.map((z,i)=>`<span style="--c:${z[2]}">${z[1]} ${Math.round(seg[i]/tot*100)}%</span>`).join('');
+  botonEntreno();
+  const E=jGet("entrenos",[]);
+  $('entrenos').innerHTML=E.slice().reverse().slice(0,50).map(x=>
+    `<tr><td>${fechaL(diaDe(x.ini))} ${horaL(x.ini)}</td><td>${dur(x.dur)}</td><td>${x.prom}</td><td>${x.max}</td><td>${x.esf}</td><td>${x.cal}</td></tr>`).join('')
+    ||'<tr><td colspan="6" class="sec">Aún no hay entrenamientos</td></tr>';
+}
+
+/* ---------- PULSO ---------- */
+let datos=null;
+function agrupa(crudo,paso){const m=new Map();
+  for(const [t,v] of crudo){const k=Math.floor(t/paso)*paso;const a=m.get(k)||[0,0,1e9,0];a[0]+=v;a[1]++;a[2]=Math.min(a[2],v);a[3]=Math.max(a[3],v);m.set(k,a)}
+  return [...m].sort((a,b)=>a[0]-b[0]).map(([k,a])=>[k,Math.round(a[0]/a[1]),a[2],a[3]]);}
+async function verSerie(){
+  const dia=$('rango').value;let desde,hasta,paso;
+  if(dia){const d=new Date(dia+'T00:00');desde=d.getTime()/1000;hasta=desde+86400;paso=60}
+  else{hasta=Date.now()/1000+1;desde=hasta-600;paso=1}
+  const crudo=await leerRango(desde,hasta);
+  $('titulo').textContent=dia?fechaL(dia):'Últimos 10 minutos';
+  const pts=agrupa(crudo,paso);
+  datos={pts,desde,hasta,paso};dibujar();
+  const seg=[0,0,0,0,0];for(const [,v] of crudo)seg[zonaDe(v)]++;const tot=crudo.length||1;
+  $('zbar').innerHTML=Z.map((z,i)=>`<i style="width:${seg[i]/tot*100}%;background:${z[2]}"></i>`).join('');
+  $('zley').innerHTML=Z.map((z,i)=>`<span style="--c:${z[2]}">${z[1]} ${Math.round(seg[i]/tot*100)}%</span>`).join('');
+  if(pts.length){const vals=pts.map(p=>p[1]);
+    $('resumen').textContent=`Mín ${Math.min(...pts.map(p=>p[2]))} · Prom ${Math.round(prom(vals))} · Máx ${Math.max(...pts.map(p=>p[3]))}`;}
+  else $('resumen').textContent="";
+}
+function dibujar(){dibujarEn('svg','caja',datos?datos.pts:[],datos?datos.paso:1,200,datos);}
+function dibujarEn(svgId,cajaId,pts,paso,H,ctx){
+  const W=$(cajaId).clientWidth,m={i:34,d:8,a:10,b:22};
+  $(svgId).setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!pts||!pts.length){$(svgId).innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Aún no hay lecturas</text>`;return}
+  let desde=pts[0][0],hasta=pts[pts.length-1][0]+paso;
+  if(ctx){desde=ctx.desde;hasta=ctx.hasta;if(paso>1){desde=pts[0][0];hasta=Math.max(pts[pts.length-1][0]+60,desde+600)}}
+  const vals=pts.map(p=>p[1]),lo=Math.floor((Math.min(...vals)-5)/10)*10,hi=Math.ceil((Math.max(...vals)+5)/10)*10;
+  const x=t=>m.i+(t-desde)/(hasta-desde||1)*(W-m.i-m.d),y=v=>m.a+(hi-v)/((hi-lo)||1)*(H-m.a-m.b);
+  let g='';const salto=hi-lo>80?20:10;
+  for(let v=lo;v<=hi;v+=salto)g+=`<line x1="${m.i}" x2="${W-m.d}" y1="${y(v)}" y2="${y(v)}" stroke="var(--linea)"/><text x="${m.i-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  const n=W<440?3:5;
+  for(let k=0;k<=n;k++){const t=desde+(hasta-desde)*k/n;g+=`<text x="${x(t)}" y="${H-6}" text-anchor="${k==0?'start':k==n?'end':'middle'}">${horaL(t)}</text>`}
+  const corte=Math.max(10,paso*3);let tr=[],ant=-1e12;
+  for(const p of pts){if(p[0]-ant>corte)tr.push([]);tr[tr.length-1].push(p);ant=p[0]}
+  for(const s of tr)g+=s.length<2?`<circle cx="${x(s[0][0])}" cy="${y(s[0][1])}" r="3" fill="var(--serie)"/>`
+    :`<polyline points="${s.map(p=>x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="var(--serie)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  $(svgId).innerHTML=g;
+}
+async function verDias(){
+  const dias=[];
+  for(let k=0;k<30;k++){const d=new Date();d.setDate(d.getDate()-k);const et=d.toLocaleDateString('sv');
+    const ini=new Date(et+'T00:00').getTime()/1000;const p=await leerRango(ini,ini+86400);if(!p.length)continue;
+    const vals=p.map(q=>q[1]).sort((a,b)=>a-b);let load=0;for(const v of vals)load+=(zonaDe(v)+1)/60;
+    dias.push({et,rep:Math.round(pct(vals,0.05)),prom:Math.round(prom(vals)),max:vals[vals.length-1],
+      esf:+(21*(1-Math.exp(-load/90))).toFixed(1),seg:p.length});}
+  $('dias').innerHTML=dias.map(d=>`<tr><td>${fechaL(d.et)}</td><td>${d.rep}</td><td>${d.prom}</td><td>${d.max}</td><td>${d.esf}</td><td>${dur(d.seg)}</td></tr>`).join('')
+    ||'<tr><td colspan="6" class="sec">Aún no hay días</td></tr>';
+  const act=$('rango').value;
+  $('rango').innerHTML='<option value="">Últimos 10 minutos</option>'+dias.map(d=>`<option value="${d.et}">${fechaL(d.et)}</option>`).join('');
+  $('rango').value=act;
+}
+
+/* ---------- exportar / borrar ---------- */
+async function exportar(){const p=await leerRango(0,Date.now()/1000+1);
+  const txt="fecha_hora,pulso\n"+p.map(([t,v])=>new Date(t*1000).toISOString()+","+v).join("\n");
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download="mipulso.csv";a.click();}
+async function borrar(){if(!confirm("¿Borrar TODO lo guardado en este iPhone? No se puede deshacer."))return;
+  try{jSet("noches",[]);jSet("entrenos",[]);esfLoad=0;
+    db&&db.transaction(["p","h"],"readwrite");
+    if(db){db.transaction("p","readwrite").objectStore("p").clear();db.transaction("h","readwrite").objectStore("h").clear();}
+  }catch{}
+  setTimeout(refrescar,200);}
+
+/* ---------- pestañas ---------- */
+function pestana(t){
+  document.querySelectorAll('.pest').forEach(s=>s.classList.toggle('on',s.id==='p-'+t));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  refrescar();
+}
+function refrescar(){
+  const on=document.querySelector('.pest.on').id;
+  if(on==='p-hoy')verHoy();
+  else if(on==='p-sueno')verSueno();
+  else if(on==='p-esf')verEsf();
+  else if(on==='p-pulso'){verSerie();verDias();}
+}
+
+/* ---------- arranque ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>pestana(b.dataset.t));
+$('btn').onclick=conectar;
+$('btnSueno').onclick=toggleSueno;
+$('btnEntreno').onclick=toggleEntreno;
+$('rango').onchange=verSerie;
+$('exportar').onclick=exportar;$('borrar').onclick=borrar;
+function pintaMax(){maxHR=220-edad;$('maxhr').textContent=`Pulso máximo estimado: ${maxHR} lpm (220 − edad). Define tus zonas, el esfuerzo y las calorías.`}
+$('edad').value=edad;$('peso').value=peso;$('sexo').value=sexo;$('objSueno').value=objSueno;pintaMax();
+$('edad').onchange=()=>{edad=Math.max(5,Math.min(100,+$('edad').value||30));lsSet("edad",edad);pintaMax();refrescar()};
+$('peso').onchange=()=>{peso=Math.max(20,Math.min(250,+$('peso').value||70));lsSet("peso",peso);refrescar()};
+$('sexo').onchange=()=>{sexo=$('sexo').value;lsSet("sexo",sexo);refrescar()};
+$('objSueno').onchange=()=>{objSueno=Math.max(4,Math.min(12,+$('objSueno').value||8));lsSet("objSueno",objSueno);refrescar()};
+$('avisoble').textContent=navigator.bluetooth?"Bluetooth disponible ✓":"Ábrela en Bluefy para el Bluetooth.";
+addEventListener('resize',()=>refrescar());
+abrirDB().then(()=>{refrescar();
+  setInterval(()=>{if(Date.now()/1000-ultima>12&&carHR)$('bpm').textContent="--";},2000);
+  setInterval(refrescar,10000);});
+}catch(e){_err(e)}
+</script>
+<script>
+(function(){var el=document.getElementById('ver');
+  if(el&&!el.textContent){el.textContent="(no corrió)";var d=document.createElement('div');
+    d.style.cssText='background:#8b0000;color:#fff;padding:12px;margin:10px;border-radius:8px;font:12px monospace';
+    d.textContent='El código principal NO se ejecutó (error de sintaxis en Bluefy).';document.body.insertBefore(d,document.body.firstChild);}})();
+</script>
+</body></html>
