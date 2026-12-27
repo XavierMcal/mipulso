@@ -47,7 +47,7 @@ th:first-child,td:first-child{text-align:left}
       <div id="zona" class="sec">&nbsp;</div></div>
     <div class="sec" id="bateria" style="text-align:right"></div>
   </div>
-  <button id="btn" style="width:100%;margin-top:12px">Conectar pulsera</button>
+  <button id="btn" style="width:100%;margin-top:12px" onclick="window.conectar&&conectar()">Conectar pulsera</button>
   <div id="estado">Toca «Conectar pulsera». La app WHOOP debe estar cerrada.</div>
 </div>
 
@@ -86,7 +86,8 @@ th:first-child,td:first-child{text-align:left}
 </main>
 <script>
 "use strict";
-const VERSION="v1.0";
+const VERSION="v3";
+window.conectar=conectar;   // por si el enganche normal del botón falla
 const $=id=>document.getElementById(id);
 $('ver').textContent=VERSION;
 
@@ -300,6 +301,7 @@ async function borrar(){
 
 /* ---------- Arranque ---------- */
 $('btn').onclick=conectar;
+$('estado').textContent="Listo "+VERSION+". Toca «Conectar pulsera» (con la app WHOOP cerrada).";
 $('edad').value=edad; pintaMax();
 $('edad').onchange=()=>{edad=Math.max(5,Math.min(100,+$('edad').value||30));lsSet("edad",edad);pintaMax();verSerie();verResumen()};
 $('rango').onchange=verSerie;
